@@ -1,0 +1,78 @@
+/* --- Parallax “alive” feel --- */
+.envelope{
+  transform-style: preserve-3d;
+  transition: transform 150ms ease;
+}
+
+/* --- Paper unfold animation --- */
+.paper{
+  height:100%;
+  transform-style: preserve-3d;
+  transform: translateZ(0);
+}
+.paper-fold{
+  height:100%;
+  transform-origin: 50% 10%;
+  transform: rotateX(0deg);
+  transition: transform 900ms cubic-bezier(.2,.9,.2,1);
+}
+
+.envelope.open .paper-fold{
+  transform: rotateX(-22deg);
+}
+
+/* Make the letter bigger & more dramatic */
+.letter{
+  width: 82%;
+  height: 74%;
+}
+
+/* controls */
+.slider{
+  width: 130px;
+  accent-color: #111827;
+}
+
+/* Easter egg button */
+.easter{
+  position:absolute;
+  right: 14px;
+  bottom: 14px;
+  border:none;
+  background: rgba(255,255,255,.18);
+  border: 1px solid rgba(255,255,255,.25);
+  border-radius: 999px;
+  padding: 10px 12px;
+  cursor:pointer;
+  backdrop-filter: blur(10px);
+}
+
+/* Confetti */
+.confetti{
+  position: fixed;
+  top:-10px;
+  width: 10px;
+  height: 14px;
+  border-radius: 3px;
+  opacity: .9;
+  pointer-events:none;
+  animation: fall 1200ms linear forwards;
+}
+@keyframes fall{
+  to{
+    transform: translateY(110vh) rotate(420deg);
+    opacity: 0;
+  }
+}
+
+/* More sparkle particles */
+.sparkle{
+  position:absolute;
+  width: 6px;
+  height: 6px;
+  border-radius: 999px;
+  background: rgba(255,255,255,.9);
+  box-shadow: 0 0 18px rgba(255,255,255,.55);
+  opacity: .5;
+  animation: rise 7s linear forwards;
+}

@@ -1,0 +1,925 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Small Surprise 💌</title>
+  <style>
+    :root{
+      --bg1:#ff9a9e; --bg2:#fad0c4; --bg3:#a18cd1;
+      --glass: rgba(255,255,255,.18);
+      --stroke: rgba(255,255,255,.25);
+      --text: #0b0f1a;
+      --muted: rgba(15,23,42,.65);
+      --env1: rgba(255,255,255,.22);
+      --env2: rgba(255,255,255,.10);
+      --shadow: 0 30px 70px rgba(0,0,0,.28);
+      --shadow2: 0 16px 36px rgba(0,0,0,.22);
+      --radius: 22px;
+    }
+    *{ box-sizing:border-box; }
+    body{
+      margin:0; min-height:100vh; overflow:hidden;
+      color:var(--text);
+      font-family: ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, Arial;
+      background:
+        radial-gradient(1200px 800px at 20% 10%, rgba(255,255,255,.28), transparent 60%),
+        radial-gradient(1000px 700px at 80% 20%, rgba(255,255,255,.22), transparent 55%),
+        linear-gradient(120deg, var(--bg1), var(--bg2), var(--bg3));
+      transition: background 600ms ease;
+    }
+
+    /* IMPORTANT: FX behind everything + can't block clicks */
+    .fx{
+      position:fixed; inset:0;
+      pointer-events:none;
+      overflow:hidden;
+      z-index:0;
+    }
+
+    .wrap{
+      position:relative;
+      z-index:1;
+      height:100vh;
+      display:grid;
+      grid-template-rows:auto 1fr auto;
+      padding: 24px 16px 90px; /* space for control bar */
+    }
+
+    .top{ text-align:center; max-width:1000px; margin:0 auto 10px; }
+    .badge{
+      display:inline-flex; align-items:center; gap:8px;
+      padding: 8px 14px; border-radius:999px;
+      background: var(--glass); border: 1px solid var(--stroke);
+      backdrop-filter: blur(14px); box-shadow: var(--shadow2);
+      font-size: 13px;
+    }
+    .pulse{
+      width:10px;height:10px;border-radius:999px;
+      background: rgba(17,24,39,.78);
+      animation: ping 1.6s ease infinite;
+    }
+    @keyframes ping{
+      0%{ box-shadow: 0 0 0 0 rgba(17,24,39,.35); }
+      70%{ box-shadow: 0 0 0 10px rgba(17,24,39,0); }
+      100%{ box-shadow: 0 0 0 0 rgba(17,24,39,0); }
+    }
+    .title{ margin: 14px 0 6px; font-size: clamp(26px, 3vw, 42px); }
+    .subtitle{ margin:0; color: var(--muted); }
+
+    .stage{ display:flex; align-items:center; justify-content:center; padding: 6px 0 20px; }
+
+    .envelope{
+      position:relative;
+      width: min(680px, 95vw);
+      height: min(560px, 82vh);
+      display:flex;
+      align-items:center;
+      justify-content:center;
+      perspective: 1200px;
+      transform-style: preserve-3d;
+      transition: transform 150ms ease;
+      z-index:1;
+    }
+    .env-shadow{
+      position:absolute; width: 82%; height: 30%;
+      bottom: 6%; left: 9%;
+      background: radial-gradient(closest-side, rgba(0,0,0,.35), transparent 70%);
+      filter: blur(10px);
+      transform: translateZ(-1px);
+    }
+    .env-back{
+      position:absolute;
+      width: 90%;
+      height: 64%;
+      bottom: 16%;
+      border-radius: var(--radius);
+      background: linear-gradient(135deg, var(--env1), var(--env2));
+      border: 1px solid rgba(255,255,255,.35);
+      backdrop-filter: blur(14px);
+      box-shadow: var(--shadow);
+    }
+    .env-front{
+      position:absolute;
+      width: 90%;
+      height: 64%;
+      bottom: 16%;
+      border-radius: var(--radius);
+      background: linear-gradient(135deg, rgba(255,255,255,.18), rgba(255,255,255,.06));
+      border: 1px solid rgba(255,255,255,.30);
+      clip-path: polygon(0 0, 100% 0, 50% 62%, 0 0);
+      transform: translateZ(2px);
+      opacity: .95;
+      pointer-events:none; /* IMPORTANT: never block clicks */
+    }
+    .env-flap{
+      position:absolute;
+      width: 90%;
+      height: 64%;
+      bottom: 16%;
+      border-radius: var(--radius);
+      background: linear-gradient(135deg, rgba(255,255,255,.30), rgba(255,255,255,.10));
+      border: 1px solid rgba(255,255,255,.34);
+      clip-path: polygon(0 0, 100% 0, 50% 55%, 0 0);
+      transform-origin: 50% 0%;
+      transform: translateZ(6px) rotateX(0deg);
+      transition: transform 900ms cubic-bezier(.2,.9,.2,1);
+      pointer-events:none; /* IMPORTANT */
+    }
+
+    .seal{
+      position:absolute;
+      bottom: 34%;
+      width: 76px; height: 76px;
+      border-radius: 50%;
+      background: radial-gradient(circle at 30% 30%, rgba(255,255,255,.55), rgba(255,255,255,.12));
+      border: 1px solid rgba(255,255,255,.35);
+      display:grid; place-items:center;
+      box-shadow: var(--shadow2);
+      transform: translateZ(14px);
+      overflow:hidden;
+      user-select:none;
+      pointer-events:none;
+    }
+    .seal .icon{ font-size: 26px; transform: translateY(-2px); }
+    .seal .initials{
+      position:absolute; bottom: 10px;
+      font-size: 11px; letter-spacing: 1px;
+      opacity: .60; color: rgba(15,23,42,.72);
+      text-transform: uppercase;
+      background: rgba(255,255,255,.20);
+      border: 1px solid rgba(255,255,255,.25);
+      padding: 2px 8px;
+      border-radius: 999px;
+      backdrop-filter: blur(8px);
+    }
+
+    .letter{
+      position:absolute;
+      width: 86%;
+      height: 78%;
+      bottom: 12%;
+      border-radius: 18px;
+      background: rgba(255,255,255,.22);
+      border: 1px solid rgba(255,255,255,.35);
+      backdrop-filter: blur(18px);
+      box-shadow: var(--shadow);
+      transform: translateZ(10px) translateY(40%);
+      transition: transform 900ms cubic-bezier(.2,.9,.2,1);
+      overflow:hidden;
+      z-index:3;
+    }
+    .envelope.preview .letter{ transform: translateZ(12px) translateY(18%); }
+
+    .paper{ height:100%; transform-style: preserve-3d; }
+    .paper-fold{
+      height:100%;
+      transform-origin: 50% 10%;
+      transform: rotateX(0deg);
+      transition: transform 900ms cubic-bezier(.2,.9,.2,1);
+    }
+
+    .letter-inner{ height:100%; display:flex; flex-direction:column; }
+    .letter-topbar{
+      display:flex; align-items:center; gap:8px;
+      padding: 12px 14px;
+      border-bottom: 1px solid rgba(255,255,255,.28);
+      background: rgba(255,255,255,.10);
+    }
+    .dot{ width:10px; height:10px; border-radius:50%; display:inline-block; }
+    .red{ background: rgba(239,68,68,.85); }
+    .yellow{ background: rgba(234,179,8,.85); }
+    .green{ background: rgba(34,197,94,.85); }
+    .tiny{ margin-left:auto; font-size:12px; color: rgba(15,23,42,.6); }
+
+    .panel{ padding: 18px 18px 16px; height:100%; overflow:auto; }
+    h2{ margin: 8px 0 8px; font-size: 22px; }
+    .muted{ color: var(--muted); }
+    .small{ font-size: 13px; }
+    .hint{ margin-top: 10px; color: rgba(15,23,42,.55); font-size: 13px; }
+    .hidden{ display:none !important; }
+
+    .btn{
+      border: 1px solid rgba(255,255,255,.30);
+      background: rgba(255,255,255,.16);
+      color: #0b0f1a;
+      padding: 10px 14px;
+      border-radius: 14px;
+      cursor:pointer;
+      transition: transform .08s ease, background .2s ease, border-color .2s ease, opacity .2s ease;
+      backdrop-filter: blur(10px);
+      user-select:none;
+    }
+    .btn:active{ transform: scale(.98); }
+    .primary{
+      background: rgba(17,24,39,.88);
+      color:white;
+      border-color: rgba(255,255,255,.18);
+    }
+    .btn:disabled{ opacity:.55; cursor:not-allowed; }
+
+    .grid2{ display:grid; grid-template-columns: 1fr 1fr; gap:10px; margin-top: 12px; }
+    .row{ display:flex; gap:10px; flex-wrap:wrap; align-items:center; justify-content:space-between; margin-top: 10px; }
+
+    .progress{ display:flex; align-items:center; gap:10px; margin: 10px 0 8px; }
+    .bar{
+      flex:1; height: 10px; border-radius: 999px;
+      background: rgba(255,255,255,.18);
+      border: 1px solid rgba(255,255,255,.25);
+      overflow:hidden;
+    }
+    .bar > div{
+      height:100%; width:0%;
+      background: rgba(17,24,39,.85);
+      border-radius: 999px;
+      transition: width 180ms ease;
+    }
+    .counter{ min-width: 92px; font-weight: 650; font-size: 13px; color: rgba(15,23,42,.75); }
+
+    .game{
+      position: relative;
+      height: 250px;
+      border-radius: 16px;
+      background: rgba(255,255,255,.14);
+      border: 1px solid rgba(255,255,255,.22);
+      overflow:hidden;
+      box-shadow: var(--shadow2);
+      margin-top: 12px;
+    }
+    .game-hint{
+      position:absolute;
+      inset: 10px 12px auto 12px;
+      font-size: 13px;
+      color: rgba(15,23,42,.65);
+      display:flex;
+      justify-content:space-between;
+      gap: 10px;
+      pointer-events:none;
+    }
+    .catch-heart{
+      position:absolute;
+      font-size: 22px;
+      cursor:pointer;
+      user-select:none;
+      transform: translate(-50%, -50%) scale(1);
+      transition: transform 80ms ease;
+      animation: floaty 1.6s ease-in-out infinite;
+    }
+    .catch-heart:active{ transform: translate(-50%, -50%) scale(.9); }
+    @keyframes floaty{
+      0%,100%{ transform: translate(-50%, -50%) translateY(0); }
+      50%{ transform: translate(-50%, -50%) translateY(-6px); }
+    }
+    .pop{ animation: pop 220ms ease forwards; }
+    @keyframes pop{ to{ transform: translate(-50%, -50%) scale(1.8); opacity:0; } }
+
+    .note{
+      margin-top: 10px;
+      background: rgba(255,255,255,.18);
+      border: 1px solid rgba(255,255,255,.26);
+      border-radius: 16px;
+      padding: 12px 12px;
+    }
+    pre{
+      margin:0;
+      white-space:pre-wrap;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
+      font-size: 14px;
+      line-height: 1.45;
+    }
+
+    .envelope.popout .letter{ animation: letterPop 900ms cubic-bezier(.2,.9,.2,1) forwards; }
+    @keyframes letterPop{
+      0%   { transform: translateZ(10px) translateY(18%) scale(.98); }
+      55%  { transform: translateZ(28px) translateY(-38%) scale(1.05); }
+      100% { transform: translateZ(18px) translateY(-22%) scale(1); }
+    }
+    .envelope.open .env-flap{ transform: translateZ(6px) rotateX(165deg); }
+    .envelope.open .paper-fold{ transform: rotateX(-22deg); }
+
+    .confetti{
+      position: fixed;
+      top:-10px;
+      width: 10px;
+      height: 14px;
+      border-radius: 3px;
+      opacity: .9;
+      pointer-events:none;
+      animation: fall 1200ms linear forwards;
+      z-index:20;
+    }
+    @keyframes fall{ to{ transform: translateY(110vh) rotate(420deg); opacity: 0; } }
+
+    .sparkle{
+      position:absolute;
+      width: 6px; height: 6px;
+      border-radius: 999px;
+      background: rgba(255,255,255,.9);
+      box-shadow: 0 0 18px rgba(255,255,255,.55);
+      opacity: .5;
+      animation: rise 7s linear forwards;
+    }
+    .float{ position:absolute; will-change: transform; user-select:none; }
+    @keyframes rise{
+      from{ transform: translateY(0) translateX(0); }
+      to{ transform: translateY(-120vh) translateX(40px); opacity: 0; }
+    }
+
+    .choiceBtn.selected{
+      background: rgba(255,255,255,.28);
+      border-color: rgba(17,24,39,.45);
+    }
+    .status{ margin-top: 10px; font-size: 13px; color: rgba(15,23,42,.7); }
+
+    .footer{ text-align:center; font-size: 13px; padding-bottom: 6px; color: var(--muted); }
+
+    /* ✅ FIXED OUTSIDE CONTROL BAR (always clickable) */
+    .controls{
+      position:fixed;
+      left:50%;
+      bottom:18px;
+      transform:translateX(-50%);
+      display:flex;
+      gap:10px;
+      align-items:center;
+      padding: 10px 12px;
+      border-radius: 18px;
+      background: rgba(255,255,255,.22);
+      border: 1px solid rgba(255,255,255,.35);
+      backdrop-filter: blur(16px);
+      box-shadow: var(--shadow2);
+      z-index:9999;            /* IMPORTANT */
+      pointer-events:auto;     /* IMPORTANT */
+    }
+    .controls.hidden{ display:none !important; }
+
+    .slider{ width: 160px; accent-color: #111827; }
+
+    @media (max-width: 560px){
+      .grid2{ grid-template-columns: 1fr; }
+      .game{ height: 230px; }
+      .controls{ width: calc(100% - 20px); justify-content:space-between; }
+      .slider{ width: 120px; }
+    }
+  </style>
+</head>
+
+<body>
+  <div class="fx" id="fx"></div>
+
+  <main class="wrap">
+    <header class="top">
+      <div class="badge"><span class="pulse"></span> live • interactive • subtle</div>
+      <h1 class="title" id="heroTitle">Catch hearts, then answer one cute question 💗</h1>
+      <p class="subtitle" id="heroSub">No photo needed — it’s a vibe + a tiny challenge.</p>
+    </header>
+
+    <section class="stage">
+      <div class="envelope" id="envelope" aria-label="Envelope">
+        <div class="env-shadow"></div>
+        <div class="env-back"></div>
+        <div class="env-flap"></div>
+        <div class="env-front"></div>
+
+        <div class="seal">
+          <div class="icon">💌</div>
+          <div class="initials" id="initials">A.S.</div>
+        </div>
+
+        <div class="letter" id="letter">
+          <div class="paper">
+            <div class="paper-fold">
+              <div class="letter-inner">
+                <div class="letter-topbar">
+                  <span class="dot red"></span>
+                  <span class="dot yellow"></span>
+                  <span class="dot green"></span>
+                  <span class="tiny" id="fileName">unlock_then_pop.txt</span>
+                </div>
+
+                <!-- STEP 0 -->
+                <div class="panel" id="panel-vibe">
+                  <h2>Pick your vibe ✨</h2>
+                  <p class="muted">This changes the theme + the style of the message.</p>
+
+                  <div class="grid2">
+                    <button class="btn vibe" data-vibe="soft">🌸 soft & calm</button>
+                    <button class="btn vibe" data-vibe="sunshine">☀️ sunshine</button>
+                    <button class="btn vibe" data-vibe="classy">🍷 classy</button>
+                    <button class="btn vibe" data-vibe="chaotic">⚡ chaotic cute</button>
+                  </div>
+
+                  <div class="row">
+                    <span class="muted small" id="vibePicked">Pick one to continue…</span>
+                    <button class="btn primary" id="vibeContinue" disabled>Continue</button>
+                  </div>
+
+                  <p class="hint">No picture needed. It’s a “vibe portrait” instead 🙂</p>
+                </div>
+
+                <!-- STEP 1 -->
+                <div class="panel hidden" id="panel-game">
+                  <h2>Catch 10 hearts</h2>
+                  <p class="muted">Catch <b>10</b> hearts to proceed ✨</p>
+
+                  <div class="progress">
+                    <div class="bar"><div id="fill"></div></div>
+                    <div class="counter"><span id="count">0</span>/10</div>
+                  </div>
+
+                  <div class="game" id="game">
+                    <div class="game-hint">
+                      <span>Hearts appear randomly…</span>
+                      <span id="timer">00:30</span>
+                    </div>
+                  </div>
+
+                  <div class="row">
+                    <button class="btn primary" id="startBtn">Start</button>
+                    <button class="btn" id="resetBtn">Reset</button>
+                  </div>
+
+                  <p class="hint">Tip: quick clicks. No stress 🙂</p>
+                </div>
+
+                <!-- STEP 2 -->
+                <div class="panel hidden" id="panel-question">
+                  <h2>One tiny question 🌷</h2>
+                  <p class="muted">What do you think this message is meant to do?</p>
+
+                  <div class="grid2" id="qChoices">
+                    <button class="btn choiceBtn" data-correct="0">Make you smile</button>
+                    <button class="btn choiceBtn" data-correct="0">Brighten your day</button>
+                    <button class="btn choiceBtn" data-correct="0">Remind you you’re appreciated</button>
+                    <button class="btn choiceBtn" data-correct="1">All of the above</button>
+                  </div>
+
+                  <div class="row">
+                    <button class="btn primary" id="submitQ" disabled>Submit</button>
+                    <span class="status" id="qStatus"></span>
+                  </div>
+
+                  <p class="hint">If you pick correctly… the letter pops out ✨</p>
+                </div>
+
+                <!-- STEP 3 -->
+                <div class="panel hidden" id="panel-note">
+                  <h2>Unlocked ✅</h2>
+                  <p class="muted" id="unlockLine">Yeeeeeeessssssss.. You got it 💞</p>
+
+                  <div class="note">
+                    <pre id="typed"></pre>
+                  </div>
+
+                  <p class="muted small" id="helperLine" style="margin-top:10px;"></p>
+                </div>
+
+              </div>
+            </div>
+          </div>
+        </div>
+
+      </div>
+    </section>
+
+    <footer class="footer">Run with Live Server (recommended). Put <b>song.mp3</b> next to this HTML.</footer>
+  </main>
+
+  <!-- ✅ OUTSIDE CONTROL BAR -->
+  <div class="controls hidden" id="controls">
+    <button class="btn" id="copyBtn">Copy a reply</button>
+    <button class="btn" id="muteBtn">Mute</button>
+    <input class="slider" id="vol" type="range" min="0" max="100" value="45" />
+    <button class="btn primary" id="replayBtn">Replay typing 👀</button>
+  </div>
+
+  <audio id="bgm" src="Teri Meri Kahani-Thats All I.mp3" loop preload="auto"></audio>
+
+  <script>
+    /***********************
+     *  EDIT THESE
+     ***********************/
+    const HER_INITIALS = "Gyanada";
+    const YOUR_NAME = "Yours SM";
+
+    /***********************
+     *  HELPERS
+     ***********************/
+    const $ = (id) => document.getElementById(id);
+    const randomPick = (arr) => arr[Math.floor(Math.random() * arr.length)];
+    const wait = (ms) => new Promise(r => setTimeout(r, ms));
+
+    /***********************
+     *  DOM
+     ***********************/
+    const envelope = $("envelope");
+    const fx = $("fx");
+    const bgm = $("bgm");
+
+    const heroTitle = $("heroTitle");
+    const heroSub = $("heroSub");
+    const fileName = $("fileName");
+
+    const panelVibe = $("panel-vibe");
+    const panelGame = $("panel-game");
+    const panelQuestion = $("panel-question");
+    const panelNote = $("panel-note");
+
+    const vibeContinue = $("vibeContinue");
+    const vibePicked = $("vibePicked");
+    const vibeBtns = Array.from(document.querySelectorAll(".vibe"));
+
+    const game = $("game");
+    const startBtn = $("startBtn");
+    const resetBtn = $("resetBtn");
+    const timerEl = $("timer");
+    const fill = $("fill");
+    const countEl = $("count");
+
+    const qChoices = $("qChoices");
+    const submitQ = $("submitQ");
+    const qStatus = $("qStatus");
+
+    const typed = $("typed");
+    const helperLine = $("helperLine");
+    const unlockLine = $("unlockLine");
+
+    // Outside controls
+    const controls = $("controls");
+    const copyBtn = $("copyBtn");
+    const muteBtn = $("muteBtn");
+    const replayBtn = $("replayBtn");
+    const vol = $("vol");
+
+    $("initials").textContent = HER_INITIALS;
+
+    /***********************
+     *  FX
+     ***********************/
+    function spawnFX(){
+      const heart = document.createElement("div");
+      heart.className = "float";
+      heart.textContent = Math.random() < 0.5 ? "❤" : "💗";
+      const size = 12 + Math.random()*22;
+      heart.style.fontSize = size + "px";
+      heart.style.left = (Math.random()*100) + "%";
+      heart.style.bottom = "-40px";
+      heart.style.opacity = (0.3 + Math.random()*0.6);
+      heart.style.filter = `blur(${Math.random()*0.6}px)`;
+      heart.style.animation = `rise ${6 + Math.random()*6}s linear forwards`;
+      fx.appendChild(heart);
+      setTimeout(()=>heart.remove(), 14000);
+
+      if(Math.random() < 0.55){
+        const sp = document.createElement("div");
+        sp.className = "sparkle";
+        sp.style.left = (Math.random()*100) + "%";
+        sp.style.bottom = "-10px";
+        sp.style.animationDuration = (6 + Math.random()*6) + "s";
+        fx.appendChild(sp);
+        setTimeout(()=>sp.remove(), 13000);
+      }
+    }
+    setInterval(spawnFX, 220);
+
+    /***********************
+     *  3D TILT
+     ***********************/
+    function tiltEnvelope(e){
+      const rect = envelope.getBoundingClientRect();
+      const x = (e.clientX - rect.left) / rect.width;
+      const y = (e.clientY - rect.top) / rect.height;
+      const rotY = (x - 0.5) * 14;
+      const rotX = -(y - 0.5) * 12;
+      envelope.style.transform = `rotateX(${rotX}deg) rotateY(${rotY}deg)`;
+    }
+    function resetTilt(){ envelope.style.transform = `rotateX(0deg) rotateY(0deg)`; }
+    window.addEventListener("mousemove", tiltEnvelope);
+    window.addEventListener("mouseleave", resetTilt);
+
+    /***********************
+     *  CONFETTI
+     ***********************/
+    function confettiBurst(){
+      for(let i=0;i<40;i++){
+        const c = document.createElement("div");
+        c.className = "confetti";
+        c.style.left = (Math.random()*100) + "vw";
+        c.style.background = `hsl(${Math.random()*360}, 90%, 70%)`;
+        c.style.animationDuration = (900 + Math.random()*900) + "ms";
+        document.body.appendChild(c);
+        setTimeout(()=>c.remove(), 1600);
+      }
+    }
+
+    /***********************
+     *  MUSIC (reliable)
+     ***********************/
+    function setVolumeFromSlider(){
+      const v = Number(vol.value || 45) / 100;
+      bgm.volume = Math.min(1, Math.max(0, v));
+    }
+    setVolumeFromSlider();
+
+    async function ensureMusicStarted(){
+      try{
+        setVolumeFromSlider();
+        await bgm.play();
+        helperLine.textContent = "";
+      }catch(e){
+        helperLine.textContent = "If music doesn’t start, tap the screen once 🙂";
+      }
+    }
+
+    /***********************
+     *  VIBES
+     ***********************/
+    let vibe = "";
+    const VIBES = {
+      soft:     { bg:["#ffc3d1","#ffe2b8","#b8d7ff"], title:"soft vibe selected 🌸",     sub:"calm, cozy, and slightly addictive.", file:"soft_mode.txt" },
+      sunshine: { bg:["#ffdd57","#ffd1dc","#a7f3d0"], title:"sunshine vibe selected ☀️", sub:"bright energy, gentle warmth.",         file:"sunshine_mode.txt" },
+      classy:   { bg:["#cdb4db","#f1faee","#a8dadc"], title:"classy vibe selected 🍷",   sub:"clean, elegant, and quietly cute.",      file:"classy_mode.txt" },
+      chaotic:  { bg:["#ff6b6b","#ffd93d","#6bcBef"], title:"chaotic cute selected ⚡",  sub:"unpredictable… in the best way.",         file:"chaos_mode.txt" },
+    };
+
+    function setTheme(key){
+      const v = VIBES[key]; if(!v) return;
+      document.body.style.background =
+        `radial-gradient(1200px 800px at 20% 10%, rgba(255,255,255,.28), transparent 60%),
+         radial-gradient(1000px 700px at 80% 20%, rgba(255,255,255,.22), transparent 55%),
+         linear-gradient(120deg, ${v.bg[0]}, ${v.bg[1]}, ${v.bg[2]})`;
+      heroTitle.textContent = v.title;
+      heroSub.textContent = v.sub;
+      fileName.textContent = v.file;
+    }
+
+    vibeBtns.forEach(btn => {
+      btn.addEventListener("click", () => {
+        vibe = btn.dataset.vibe;
+        vibeBtns.forEach(b => b.classList.remove("primary"));
+        btn.classList.add("primary");
+        vibePicked.textContent = `Selected: ${btn.textContent}`;
+        vibeContinue.disabled = false;
+        setTheme(vibe);
+      });
+    });
+
+    vibeContinue.addEventListener("click", async () => {
+      panelVibe.classList.add("hidden");
+      panelGame.classList.remove("hidden");
+      envelope.classList.add("preview");
+      await ensureMusicStarted();
+    });
+
+    /***********************
+     *  MINI GAME
+     ***********************/
+    const TARGET = 10;
+    let score = 0, running = false, spawnInterval = null, countdown = null, timeLeft = 30;
+
+    function setScore(n){
+      score = n;
+      countEl.textContent = String(score);
+      fill.style.width = `${Math.min(100, (score/TARGET)*100)}%`;
+    }
+    function formatTime(s){
+      const mm = String(Math.floor(s/60)).padStart(2,"0");
+      const ss = String(s%60).padStart(2,"0");
+      return `${mm}:${ss}`;
+    }
+    function clearGame(){ game.querySelectorAll(".catch-heart").forEach(h => h.remove()); }
+
+    function spawnCatchHeart(){
+      if(!running) return;
+      const h = document.createElement("div");
+      h.className = "catch-heart";
+      h.textContent = Math.random() < 0.5 ? "💗" : "❤";
+
+      const rect = game.getBoundingClientRect();
+      const pad = 28;
+      const x = pad + Math.random() * (rect.width - pad*2);
+      const y = pad + Math.random() * (rect.height - pad*2);
+      h.style.left = x + "px";
+      h.style.top = y + "px";
+
+      const life = 850 + Math.random()*700;
+      h.addEventListener("click", () => {
+        if(!running) return;
+        h.classList.add("pop");
+        setTimeout(()=>h.remove(), 240);
+        setScore(score + 1);
+        if(score >= TARGET) finishGame();
+      });
+
+      game.appendChild(h);
+      setTimeout(()=>{ if(h.isConnected) h.remove(); }, life);
+    }
+
+    async function startGame(){
+      if(running) return;
+      running = true;
+      setScore(0);
+      clearGame();
+      timeLeft = 30;
+      timerEl.textContent = formatTime(timeLeft);
+      await ensureMusicStarted();
+
+      spawnInterval = setInterval(spawnCatchHeart, 380);
+      countdown = setInterval(() => {
+        timeLeft--;
+        timerEl.textContent = formatTime(timeLeft);
+        if(timeLeft <= 0) loseGame();
+      }, 1000);
+    }
+    function stopGame(){
+      running = false;
+      if(spawnInterval) clearInterval(spawnInterval);
+      if(countdown) clearInterval(countdown);
+      spawnInterval = null;
+      countdown = null;
+    }
+    function loseGame(){
+      stopGame(); clearGame(); timerEl.textContent = "00:00";
+      alert("Almost! Hit Start again — you were close 🙂");
+    }
+    function finishGame(){
+      stopGame(); clearGame();
+      envelope.classList.remove("preview");
+      panelGame.classList.add("hidden");
+      panelQuestion.classList.remove("hidden");
+      qStatus.textContent = "";
+      submitQ.disabled = true;
+      selectedCorrect = null;
+      Array.from(qChoices.querySelectorAll(".choiceBtn")).forEach(b => b.classList.remove("selected"));
+    }
+
+    startBtn.addEventListener("click", startGame);
+    resetBtn.addEventListener("click", () => {
+      stopGame(); clearGame();
+      setScore(0); timeLeft = 30;
+      timerEl.textContent = formatTime(timeLeft);
+    });
+
+    /***********************
+     *  QUESTION
+     ***********************/
+    let selectedCorrect = null;
+
+    qChoices.addEventListener("click", (e) => {
+      const btn = e.target.closest(".choiceBtn");
+      if(!btn) return;
+
+      Array.from(qChoices.querySelectorAll(".choiceBtn")).forEach(b => b.classList.remove("selected"));
+      btn.classList.add("selected");
+
+      selectedCorrect = (btn.dataset.correct === "1");
+      submitQ.disabled = false;
+      qStatus.textContent = "";
+    });
+
+    submitQ.addEventListener("click", async () => {
+      await ensureMusicStarted();
+      if(selectedCorrect !== true){
+        qStatus.textContent = "Not quite 🙂 try again.";
+        confettiBurst();
+        return;
+      }
+      qStatus.textContent = "Correct ✅";
+      unlockToNote();
+    });
+
+    /***********************
+     *  TYPING + NOTE
+     ***********************/
+    let typingTimer = null;
+
+    function startTyping(text){
+      if(typingTimer) clearInterval(typingTimer);
+      typed.textContent = "";
+      let i = 0;
+      typingTimer = setInterval(() => {
+        typed.textContent += text[i] || "";
+        i++;
+        if(i >= text.length){
+          clearInterval(typingTimer);
+          typingTimer = null;
+        }
+      }, 18);
+    }
+
+    function buildNote(){
+      const funny = randomPick([
+        "• productivity() mysteriously drops whenever you text (worth it)",
+        "• heart.sync() completes instantly when your name pops up",
+        "• focus.mode() disables itself… very politely"
+      ]);
+
+      const closer = randomPick([
+        "No pressure. No rushing. I’m here — steady and patient.",
+        "I’m not forcing anything. I just care, honestly and quietly.",
+        "I’ll wait. Real things are always worth waiting for."
+      ]);
+
+      return [
+        "Hey Gyanada🌸",
+        "",
+        "I made this because I wanted you to feel something simple:",
+        "seen… and genuinely appreciated.",
+        "",
+        "I know I’ve changed.",
+        "Not just in words, but in how I try every day — to be better, calmer, and more present.",
+        "I’ve been putting in my best effort, quietly, because you matter to me.",
+        "",
+        "I’m not forcing anything.",
+        "I’m not rushing you.",
+        "I’m okay waiting — even if that means waiting until your exams are over,",
+        "until your mind feels lighter,",
+        "until you’re ready in your own time.",
+        "",
+        "Sometimes, I feel incomplete.",
+        "And it’s strange how a small text from you can suddenly make me feel whole again.",
+        "",
+        "I know I made mistakes back then.",
+        "And it was your sweetness that made it easier to breathe — the way you chose understanding.",
+        "",
+        "I’m not perfect.",
+        "I had imperfections… but you still accepted me with them.",
+        "And I’m waiting for one last chance to prove myself.",
+        "",
+        "I promise this:",
+        "I won’t let you shed tears because of me.",
+        "I’ll try my best to keep you warm, happy, and at peace.",
+        "And if you feel complete… I’ll feel complete too. Love you.....",
+        "",
+        funny,
+        "",
+        closer,
+        "",
+        "— " + YOUR_NAME + " 🌙"
+      ].join("\n");
+    }
+
+    function showNoteNow(){ startTyping(buildNote()); }
+
+    /***********************
+     *  UNLOCK
+     ***********************/
+    async function unlockToNote(){
+      await ensureMusicStarted();
+
+      envelope.classList.add("popout");
+      confettiBurst();
+
+      await wait(220);
+      envelope.classList.add("open");
+
+      await wait(300);
+      panelQuestion.classList.add("hidden");
+      panelNote.classList.remove("hidden");
+
+      unlockLine.textContent = randomPick([
+        "Yeeeeeeessssssss.. You got it 💞",
+        "Love you.....💗",
+        "Correct ✅ okay genius."
+      ]);
+
+      // ✅ show control bar only now
+      controls.classList.remove("hidden");
+
+      showNoteNow();
+    }
+
+    /***********************
+     *  OUTSIDE BUTTONS (always clickable)
+     ***********************/
+    replayBtn.addEventListener("click", () => showNoteNow());
+
+    muteBtn.addEventListener("click", async () => {
+      await ensureMusicStarted();
+      bgm.muted = !bgm.muted;
+      muteBtn.textContent = bgm.muted ? "Unmute" : "Mute";
+    });
+
+    vol.addEventListener("input", () => {
+      setVolumeFromSlider();
+      ensureMusicStarted();
+    });
+
+    copyBtn.addEventListener("click", async () => {
+      const msg = "I opened your website 🙂 and it genuinely made me smile.";
+      try{
+        await navigator.clipboard.writeText(msg);
+        copyBtn.textContent = "Copied ✅";
+        setTimeout(()=>copyBtn.textContent="Copy a reply", 1200);
+      }catch(e){
+        window.prompt("Copy this message:", msg);
+      }
+    });
+
+    // Helpful note if not served securely
+    if (!window.isSecureContext) {
+      helperLine.textContent = "Tip: Use Live Server (http://localhost) so Copy works best.";
+    }
+  </script>
+</body>
+</html>
